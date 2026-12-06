@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "laravel-database": {
+      "commit": "a41cb756735381d6293fed5523d8140bb287a9b3",
+      "computedHash": "3457ce2b612b22cfb65ac7e86778d115040fb60c705b0d0ff4971df821b4da94",
+      "skillPath": "skills/laravel-database/SKILL.md",
+      "source": "hadyfayed/laravel-agent",
+      "sourceType": "github"
+    },
+    "laravel-performance": {
+      "commit": "a41cb756735381d6293fed5523d8140bb287a9b3",
+      "computedHash": "c2106320a21a8e5c19e956328b91e0aef85d17966600c6bf8e1a2122ff61a7f3",
+      "skillPath": "skills/laravel-performance/SKILL.md",
+      "source": "hadyfayed/laravel-agent",
+      "sourceType": "github"
+    },
+    "laravel-review": {
+      "commit": "a41cb756735381d6293fed5523d8140bb287a9b3",
+      "computedHash": "4d481e041eb818d067ab93d5d8838bf184d5a9b11ec801d9326232da3d70bcdc",
+      "skillPath": "skills/laravel-review/SKILL.md",
+      "source": "hadyfayed/laravel-agent",
+      "sourceType": "github"
+    },
+    "laravel-security": {
+      "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "computedHash": "76754b92b4dbe1d7de632944924e51196e2a35c6dcb85ec0b4ba4d13adc15af6",
+      "skillPath": "skills/laravel-security/SKILL.md",
+      "source": "affaan-m/ECC",
+      "sourceType": "github"
+    },
+    "laraveldaily-testing-audit": {
+      "commit": "4bff3b659ce65997e3b3c7432963ce7045231f95",
+      "computedHash": "21d57ff69128ee7dc5fbdd939f94c30c687ef8e5896ce56e527e7bc796a7fdcc",
+      "skillPath": "skills/laraveldaily-testing-audit/SKILL.md",
+      "source": "LaravelDaily/AI-Workflows-For-Laravel",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
