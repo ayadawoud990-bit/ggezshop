@@ -8,6 +8,7 @@ use App\Models\OrderTransaction;
 use App\Models\Product;
 use Gloudemans\Shoppingcart\Facades\Cart;
 use GuzzleHttp\Client;
+use Illuminate\Support\Facades\DB;
 
 class TapService
 {
@@ -34,7 +35,7 @@ class TapService
                         'phone' => ['country_code' => '966', 'number' => $number]
                     ],
                 'source' => ['id' => 'src_sa.mada'],
-                'redirect' => ['url' => config('app.url') . '/orders/charge-update']
+                'redirect' => ['url' => route('checkout.charge_update')]
             ]
         ]);
 
@@ -43,8 +44,12 @@ class TapService
         return $info['transaction']['url'];
     }
 
-    public function validateRequest($request, $id)
+    public function validateRequest(?string $id): ?Order
     {
+        if (!$id) {
+            return null;
+        }
+
         $client = new Client([
             'base_uri' => 'https://api.tap.company/v2/charges/', // Base URI is used with relative requests
             'timeout' => 30.0, // You can set any number of default request options.
@@ -59,40 +64,58 @@ class TapService
             'headers' => $headers,
         ]);
 
-        $response = json_decode($response->getBody(), true);
+        $charge = json_decode((string) $response->getBody(), true);
+        $totals = getNumbersOfCart();
+        $expectedAmount = (int) round((float) $totals->get('total') * 100);
 
-        $order = new Order();
-        $order->ref_id = 'ORD-' . request()->tap_id;
-        $order['user_id'] = auth()->id();
-        $order['total'] = getNumbersOfCart()->get('total');
-        $order['user_address_id'] = $request['userAddressId'];
-        $order['shipping_company_id'] = $request['shippingCompanyId'];
-        $order['payment_method_id'] = $request['paymentMethodId'];
-        $order['subtotal'] = getNumbersOfCart()->get('subtotal');
-        $order['discount_code'] = session()->has('coupon') ? session()->get('coupon')['code'] : NULL;
-        $order['discount'] = getNumbersOfCart()->get('discount');
-        $order['shipping'] = getNumbersOfCart()->get('shipping');
-        $order['tax'] = getNumbersOfCart()->get('productTaxes');
-        $order['total'] = getNumbersOfCart()->get('total');
-        $order['currency'] = 'USD';
-        $order->order_status = $response['status'];
+        if (
+            !is_array($charge)
+            || ($charge['id'] ?? null) !== $id
+            || ($charge['status'] ?? null) !== 'CAPTURED'
+            || !is_numeric($charge['amount'] ?? null)
+            || (int) round((float) $charge['amount'] * 100) !== $expectedAmount
+            || ($charge['currency'] ?? null) !== 'SAR'
+        ) {
+            return null;
+        }
 
         $items = Cart::instance('default')->content();
 
-        foreach ($items as $item) {
-            OrderProduct::create([
-                'order_id' => $order->id,
-                'product_id' => $item->model->id,
-                'quantity' => $item->qty
+        return DB::transaction(function () use ($charge, $items, $totals): Order {
+            $order = Order::create([
+                'ref_id' => 'ORD-' . $charge['id'],
+                'user_id' => auth()->id(),
+                'user_address_id' => session('saved_user_address_id'),
+                'shipping_company_id' => session('saved_shipping_company_id'),
+                'payment_method_id' => session('saved_payment_method_id'),
+                'subtotal' => $totals->get('subtotal'),
+                'discount_code' => session()->has('coupon') ? session('coupon')['code'] : null,
+                'discount' => $totals->get('discount'),
+                'shipping' => $totals->get('shipping'),
+                'tax' => $totals->get('productTaxes'),
+                'total' => $totals->get('total'),
+                'currency' => $charge['currency'],
+                'order_status' => Order::PAID,
             ]);
-            $product = Product::find($item->model->id);
-            $product->update(['quantity' => $product->quantity - $item->qty]);
-        }
 
-        $order->transactions()->create([
-            'transaction_status' => OrderTransaction::NEW_ORDER
-        ]);
+            foreach ($items as $item) {
+                OrderProduct::create([
+                    'order_id' => $order->id,
+                    'product_id' => $item->model->id,
+                    'quantity' => $item->qty,
+                ]);
 
-        return $order;
+                $product = Product::findOrFail($item->model->id);
+                $product->decrement('quantity', $item->qty);
+            }
+
+            $order->transactions()->create([
+                'transaction_status' => OrderTransaction::PAID,
+                'transaction_number' => $charge['id'],
+                'payment_result' => 'success',
+            ]);
+
+            return $order;
+        });
     }
 }

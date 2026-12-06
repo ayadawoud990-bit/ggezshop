@@ -23,6 +23,14 @@ class TapController extends Controller
 
     public function chargeUpdate(Request $request)
     {
-        return (new TapService())->validateRequest($request, request()->tap_id);
+        $order = (new TapService())->validateRequest($request->query('tap_id'));
+
+        if (!$order) {
+            toast('Payment could not be verified. Please try again.', 'error');
+            return redirect()->route('cart.index');
+        }
+
+        toast('Payment completed successfully.', 'success');
+        return redirect()->route('home');
     }
 }

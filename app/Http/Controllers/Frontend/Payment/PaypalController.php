@@ -42,7 +42,7 @@ class PaypalController extends Controller
 
     public function cancelled($orderId): RedirectResponse
     {
-        $order = Order::find($orderId);
+        $order = Order::where("id", $orderId)->where("user_id", auth()->id())->firstOrFail();
 
         $order->update([
             'order_status' => Order::CANCELED
@@ -72,14 +72,17 @@ class PaypalController extends Controller
             'notifyUrl' => $omniPay->getNotifyUrl($order->id)
         ]);
 
-        if ($response->isSuccessful()) {
-            $order->update(['order_status' => Order::PAID]);
-            $order->transactions()->create([
-                'transaction_status' => OrderTransaction::PAID,
-                'transaction_number' => $response->getTransactionReference(),
-                'payment_result' => 'success'
-            ]);
+        if (!$response->isSuccessful()) {
+            toast($response->getMessage(), 'error');
+            return redirect()->route('home');
         }
+
+        $order->update(['order_status' => Order::PAID]);
+        $order->transactions()->create([
+            'transaction_status' => OrderTransaction::PAID,
+            'transaction_number' => $response->getTransactionReference(),
+            'payment_result' => 'success'
+        ]);
 
         if (session()->has('coupon')) {
             $coupon = Coupon::whereCode(session()->get('coupon')['code'])->first();

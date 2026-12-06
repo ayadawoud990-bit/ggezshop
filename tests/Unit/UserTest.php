@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 use App\Providers\RouteServiceProvider;
 use App\Models\User;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class UserTest extends TestCase
@@ -57,6 +58,11 @@ class UserTest extends TestCase
     }
     public function test_new_users_can_register()
     {
+        Role::create([
+            'name' => 'user',
+            'guard_name' => 'web',
+        ]);
+
         $response = $this->post('/register', [
             'first_name' => 'User2',
             'last_name' => 'Test',

@@ -28,7 +28,7 @@
                 </tr>
                 <tr>
                     <th>Message</th>
-                    <td>{!! $contact->message !!}</td>
+                    <td>{{ $contact->message }}</td>
                 </tr>
                 </tbody>
             </table>

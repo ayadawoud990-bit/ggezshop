@@ -59,6 +59,7 @@ class PageController extends Controller
 
     public function update(PageRequest $request, Page $page)
     {
+        $this->authorize('edit_page');
         $page->update($request->validated());
 
         return redirect()->route('admin.pages.index')->with(['message' => 'Page updated successfully', 'alert-type' => 'success',]);

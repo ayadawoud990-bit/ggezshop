@@ -1,6 +1,7 @@
 <?php
 
 namespace Tests\Unit;
+use App\Models\Category;
 use App\Models\Product;
 
 use Tests\TestCase;
@@ -32,6 +33,11 @@ class ProductTest extends TestCase
     }
     public function test_product_show()
     {
+        $category = Category::create([
+            'name' => 'Test category',
+            'slug' => 'test-category',
+        ]);
+
         $product = Product::create([
             'name' => "iPhone13",
             'slug' => 'iphone13',
@@ -42,7 +48,7 @@ class ProductTest extends TestCase
             'featured' => 1,
             'status' => 1,
             'review_able' => 1,
-            'category_id' => 1
+            'category_id' => $category->id
         ]);
 
         $response = $this->get('/product/($product->name)');
